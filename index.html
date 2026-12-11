@@ -64,31 +64,36 @@ function tanggal(c){
   const m=String(c.v).match(/Date\((\d+),(\d+),(\d+)/); if(m)return new Date(+m[1],+m[2],+m[3]);
   const f=String(c.f||c.v).match(/(\d+)\/(\d+)\/(\d+)/); return f?new Date(+f[3],+f[1]-1,+f[2]):null;
 }
-function wrap(g,t,x,y,w,lh){let l='',yy=y;for(const wd of t.split(' ')){if(g.measureText(l+wd).width>w&&l){g.fillText(l,x,yy);l='';yy+=lh}l+=wd+' '}g.fillText(l,x,yy)}
-function gambar(c,h1,judul){
-  const W=1080,rowH=120,top=170,cv=document.createElement('canvas');
-  cv.width=W;cv.height=top+rowH*LM.length+70;const g=cv.getContext('2d');
-  g.fillStyle='#fff';g.fillRect(0,0,W,cv.height);g.fillStyle='#00838f';g.fillRect(0,0,W,14);
-  g.font='bold 40px Arial';g.fillText(judul,40,75);
-  g.fillStyle='#333';g.font='28px Arial';g.fillText(`${UNIT}  •  Realisasi ${tgl(h1)}`,40,118);
-  g.font='bold 22px Arial';g.fillStyle='#555';
-  [['URAIAN',40],['TARGET',560],['REALISASI',720],['CAPAIAN',900]].forEach(([t,x])=>g.fillText(t,x,top-12));
-  LM.forEach((lm,i)=>{const y=top+i*rowH;
-    g.fillStyle=i%2?'#f4fbfc':'#fff';g.fillRect(0,y,W,rowH);
-    g.fillStyle='#00838f';g.fillRect(30,y+12,500,rowH-24);
-    g.fillStyle='#fff';g.font='bold 24px Arial';wrap(g,`${lm.nama} (${lm.sat})`,45,y+50,470,30);
-    g.fillStyle='#222';g.font='30px Arial';g.fillText(tampil(c[lm.t])||'-',560,y+72);
+function rr(g,x,y,w,h,r,fill){g.beginPath();g.roundRect?g.roundRect(x,y,w,h,r):g.rect(x,y,w,h);g.fillStyle=fill;g.fill()}
+function teksTengah(g,t,cx,cy,maxW,font,warna){g.font=font;g.fillStyle=warna;g.textAlign='center';g.textBaseline='middle';
+  const kata=t.split(' '),baris=[];let l='';for(const w of kata){const c=l?l+' '+w:w;if(g.measureText(c).width>maxW&&l){baris.push(l);l=w}else l=c}baris.push(l);
+  const lh=parseInt(font.match(/(\d+)px/)[1])*1.2;baris.forEach((b,i)=>g.fillText(b,cx,cy+(i-(baris.length-1)/2)*lh));}
+const BLS=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+function gambar(c,h1){
+  const W=1600,H=900,cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');
+  g.fillStyle='#fff';g.fillRect(0,0,W,H);
+  teksTengah(g,'Executive Daily UID JAYA Performance Dashboard',835,60,1100,'italic 600 38px Arial','#00838f');
+  teksTengah(g,'Unit Pelaksana: '+UNIT,615,101,400,'15px Arial','#333');
+  const tg=`${h1.getDate()} ${BLS[h1.getMonth()]} ${h1.getFullYear()}`;
+  teksTengah(g,`${tg} - ${tg}`,985,101,300,'15px Arial','#aaa');
+  [['URAIAN',402],['TARGET',830],['REALISASI',1110],['PENCAPAIAN',1400]].forEach(([t,x])=>teksTengah(g,t,x,174,300,'18px Arial','#222'));
+  LM.forEach((lm,i)=>{const y=190+i*92,h=78,cy=y+h/2;
+    rr(g,60,y,615,h,6,'#00838f');teksTengah(g,`${lm.nama} (${lm.sat})`,367,cy,580,'22px Arial','#fff');
+    rr(g,693,y+2,272,h-6,4,'#b2ebf2');teksTengah(g,tampil(c[lm.t])||'-',829,cy,250,'30px Arial','#333');
     if(kosong(c[lm.r])){
-      g.strokeStyle='#e53935';g.lineWidth=5;g.strokeRect(705,y+22,345,rowH-44);
-      g.fillStyle='#e53935';g.font='bold 26px Arial';g.fillText('BELUM DIISI',725,y+62);
-      g.font='20px Arial';g.fillText('PIC: '+PIC[lm.pic].nama,725,y+88);
+      rr(g,985,y+2,248,h-6,4,'#fff');g.strokeStyle='#e53935';g.lineWidth=4;g.strokeRect(987,y+4,244,h-10);
+      teksTengah(g,'BELUM DIISI',1109,cy-12,230,'bold 22px Arial','#e53935');
+      teksTengah(g,'PIC: '+PIC[lm.pic].nama,1109,cy+16,230,'17px Arial','#e53935');
+      rr(g,1262,y+2,273,h-6,4,'#bdbdbd');teksTengah(g,'-',1398,cy,250,'34px Arial','#fff');
     }else{
-      g.fillText(tampil(c[lm.r]),720,y+72);
-      const p=persen(c[lm.c]);
-      g.fillStyle=isNaN(p)?'#999':p>=100?'#43a047':p>=95?'#fdd835':'#e53935';g.fillRect(890,y+22,160,rowH-44);
-      g.fillStyle=p>=95&&p<100?'#222':'#fff';g.font='bold 28px Arial';g.fillText(tampil(c[lm.c]),903,y+72);
+      rr(g,985,y+2,248,h-6,4,'#b2ebf2');teksTengah(g,tampil(c[lm.r]),1109,cy,230,'30px Arial','#333');
+      const p=persen(c[lm.c]),warna=isNaN(p)?'#bdbdbd':p>=100?'#4caf50':p>=95?'#fdd835':'#f44336';
+      rr(g,1262,y+2,273,h-6,4,warna);teksTengah(g,tampil(c[lm.c]),1398,cy+3,260,'36px Arial',p>=95&&p<100?'#222':'#fff');
     }});
-  g.fillStyle='#888';g.font='18px Arial';g.fillText('Sumber: spreadsheet Dashboard UID Jaya 2026 (sheet Entri)',40,cv.height-28);
+  [['#4caf50','≥100%',248],['#fdd835','95%-99%',376],['#f44336','<95%',534]].forEach(([w,t,x])=>{
+    g.beginPath();g.arc(x,858,14,0,7);g.fillStyle=w;g.fill();g.strokeStyle='#666';g.lineWidth=1;g.stroke();
+    g.font='18px Arial';g.fillStyle='#333';g.textAlign='left';g.textBaseline='middle';g.fillText(t,x+24,864)});
+  g.font='17px Arial';g.fillStyle='#222';g.textAlign='left';g.fillText('*(Ketidaktercapaian target harian, menjadi target carry over target berikutnya)',708,858);
   return new Promise(r=>cv.toBlob(b=>r({file:new File([b],'lm-bulungan.png',{type:'image/png'}),url:URL.createObjectURL(b)}),'image/png'));
 }
 async function bagikan(file,teks,cadangan){
