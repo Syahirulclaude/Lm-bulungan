@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LM Bulungan</title>
+<style>
+:root{--c:#00838f}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.5 system-ui,Arial,sans-serif;background:#f3f7f8;color:#111}
+header{background:var(--c);color:#fff;padding:16px}
+header h1{margin:0;font-size:20px}
+header p{margin:2px 0 0;opacity:.9;font-size:14px}
+main{padding:14px;max-width:640px;margin:auto}
+.card{background:#fff;border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+button{display:block;width:100%;min-height:48px;margin:8px 0;border:0;border-radius:10px;background:var(--c);color:#fff;font-size:16px;font-weight:600}
+button.alt{background:#e0f2f1;color:var(--c)}
+img{width:100%;border-radius:8px;border:1px solid #ddd}
+textarea{width:100%;min-height:110px;font-size:15px;padding:8px;border-radius:8px;border:1px solid #bbb;margin-top:6px}
+.miss{color:#c62828;font-weight:600}
+small{color:#666}
+</style>
+</head>
+<body>
+<header><h1>LM UP3 Bulungan</h1><p id="sub">Memuat data…</p></header>
+<main>
+  <div id="out"></div>
+  <button class="alt" id="reload">Cek ulang</button>
+  <small>Data dibaca langsung dari spreadsheet Dashboard UID Jaya 2026 (sheet Entri).</small>
+</main>
+<script>
+{
+const SHEET='1OthvPICQDXUNAlw7U4faPrnOaOhMrUQIdqNNdzYvhFs', UNIT='UP3 BULUNGAN';
+const PIC={bambang:{nama:'Mas Bambang'},erlin:{nama:'Mas Erlin'},gandhi:{nama:'Mas Gandhi'},ferri:{nama:'Mas Ferri'}};
+const LM=[
+ {nama:'Perolehan kWh P2TL di AP2T',sat:'kWh',t:4,r:5,c:6,pic:'bambang'},
+ {nama:'Penggantian kWh Meter Tua/Rusak Gangguan',sat:'Plg',t:7,r:8,c:9,pic:'erlin'},
+ {nama:'Gangguan Penyulang Permanen',sat:'Kali',t:10,r:11,c:12,pic:'gandhi'},
+ {nama:'Gangguan Penyulang Temporer',sat:'Kali',t:13,r:14,c:15,pic:'gandhi'},
+ {nama:'Penambahan Jumlah Pelanggan',sat:'Plg',t:16,r:17,c:18,pic:'ferri'},
+ {nama:'Penambahan Daya Tersambung',sat:'kVA',t:19,r:20,c:21,pic:'ferri'}];
+const HARI=['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+const BLN=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+const tgl=d=>`${d.getDate()} ${BLN[d.getMonth()]} ${d.getFullYear()}`;
+const kosong=c=>!c||c.v===null||c.v===''||c.v===undefined;
+const tampil=c=>c?(c.f!=null?c.f:String(c.v)):'';
+const persen=c=>{if(!c)return NaN;if(c.f&&/%/.test(c.f))return parseFloat(c.f.replace(/\./g,'').replace(',','.'));return Number(c.v)*100};
+const esc=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const out=document.getElementById('out'), sub=document.getElementById('sub');
+
+function ambil(){
+  return new Promise((ok,no)=>{
+    const cb='lm_cb_'+Date.now(), s=document.createElement('script');
+    window[cb]=j=>{delete window[cb];s.remove();
+      try{const row=j.table.rows.find(r=>r.c[1]&&String(r.c[1].v).trim().toUpperCase()===UNIT);
+        if(!row)throw new Error('Baris '+UNIT+' tidak ditemukan');ok(row.c)}catch(e){no(e)}};
+    s.onerror=()=>no(new Error('Gagal membaca spreadsheet. Cek koneksi internet.'));
+    s.src=`https://docs.google.com/spreadsheets/d/${SHEET}/gviz/tq?tqx=responseHandler:${cb};out:json&sheet=Entri&range=A3:V19&headers=0&t=${Date.now()}`;
+    document.head.appendChild(s);
+  });
+}
+function tanggal(c){
+  if(!c)return null;
+  const m=String(c.v).match(/Date\((\d+),(\d+),(\d+)/); if(m)return new Date(+m[1],+m[2],+m[3]);
+  const f=String(c.f||c.v).match(/(\d+)\/(\d+)\/(\d+)/); return f?new Date(+f[3],+f[1]-1,+f[2]):null;
+}
+function wrap(g,t,x,y,w,lh){let l='',yy=y;for(const wd of t.split(' ')){if(g.measureText(l+wd).width>w&&l){g.fillText(l,x,yy);l='';yy+=lh}l+=wd+' '}g.fillText(l,x,yy)}
+function gambar(c,h1,judul){
+  const W=1080,rowH=120,top=170,cv=document.createElement('canvas');
+  cv.width=W;cv.height=top+rowH*LM.length+70;const g=cv.getContext('2d');
+  g.fillStyle='#fff';g.fillRect(0,0,W,cv.height);g.fillStyle='#00838f';g.fillRect(0,0,W,14);
+  g.font='bold 40px Arial';g.fillText(judul,40,75);
+  g.fillStyle='#333';g.font='28px Arial';g.fillText(`${UNIT}  •  Realisasi ${tgl(h1)}`,40,118);
+  g.font='bold 22px Arial';g.fillStyle='#555';
+  [['URAIAN',40],['TARGET',560],['REALISASI',720],['CAPAIAN',900]].forEach(([t,x])=>g.fillText(t,x,top-12));
+  LM.forEach((lm,i)=>{const y=top+i*rowH;
+    g.fillStyle=i%2?'#f4fbfc':'#fff';g.fillRect(0,y,W,rowH);
+    g.fillStyle='#00838f';g.fillRect(30,y+12,500,rowH-24);
+    g.fillStyle='#fff';g.font='bold 24px Arial';wrap(g,`${lm.nama} (${lm.sat})`,45,y+50,470,30);
+    g.fillStyle='#222';g.font='30px Arial';g.fillText(tampil(c[lm.t])||'-',560,y+72);
+    if(kosong(c[lm.r])){
+      g.strokeStyle='#e53935';g.lineWidth=5;g.strokeRect(705,y+22,345,rowH-44);
+      g.fillStyle='#e53935';g.font='bold 26px Arial';g.fillText('BELUM DIISI',725,y+62);
+      g.font='20px Arial';g.fillText('PIC: '+PIC[lm.pic].nama,725,y+88);
+    }else{
+      g.fillText(tampil(c[lm.r]),720,y+72);
+      const p=persen(c[lm.c]);
+      g.fillStyle=isNaN(p)?'#999':p>=100?'#43a047':p>=95?'#fdd835':'#e53935';g.fillRect(890,y+22,160,rowH-44);
+      g.fillStyle=p>=95&&p<100?'#222':'#fff';g.font='bold 28px Arial';g.fillText(tampil(c[lm.c]),903,y+72);
+    }});
+  g.fillStyle='#888';g.font='18px Arial';g.fillText('Sumber: spreadsheet Dashboard UID Jaya 2026 (sheet Entri)',40,cv.height-28);
+  return new Promise(r=>cv.toBlob(b=>r({file:new File([b],'lm-bulungan.png',{type:'image/png'}),url:URL.createObjectURL(b)}),'image/png'));
+}
+async function bagikan(file,teks,cadangan){
+  try{
+    if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],text:teks});return}
+  }catch(e){if(e.name==='AbortError')return}
+  // cadangan: unduh gambar + buka WhatsApp dengan teks
+  const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;a.click();
+  if(cadangan)location.href=cadangan;
+}
+const teksPengingat=(p,lms,h1)=>`Assalamu'alaikum ${PIC[p].nama}, izin mengingatkan untuk mengisi LM ${lms.map(l=>l.nama).join(' & ')} UP3 Bulungan tanggal ${tgl(h1)} di spreadsheet Dashboard UID Jaya ya (gambar terlampir). Terima kasih 🙏`;
+function teksLaporan(c,h1,kendala){
+  const now=new Date(), gaps=LM.filter(l=>persen(c[l.c])<100);
+  const blok=gaps.length?gaps.map((l,i)=>{
+    const gap=Number(c[l.t].v)-Number(c[l.r].v), g=gap>=1000?Math.round(gap/1000)+'rb':gap.toLocaleString('id-ID',{maximumFractionDigits:2});
+    const k=(kendala[i]||'').trim();
+    return `${i+1}. *Gap ${g} ${l.sat} (${l.nama}) dengan detail effort sbb:*\n\n${k||'*Kendala* :\n[DIISI]\n\n*Action Perbaikan* :\n[DIISI]'}`;
+  }).join('\n\n'):'Seluruh LM UP3 Bulungan tercapai ≥100% ✅';
+  return `Assalamu'alaikum warahmatullahi wabarakatuh\n*Yth.*\n*Bapak GM*\n*Ibu SM Perencanaan*\n*Bapak SM Distribusi*\n*Bapak SM Konstruksi*\n*Bapak SM Niaga & Manajemen Pelanggan*\n\nIzin menyampaikan *LAPORAN LEAD MEASURE (LM) KINERJA DISTRIBUSI ${now.getFullYear()} UP3 BULUNGAN* sebagai berikut:\n🗓 ${HARI[now.getDay()]}, ${tgl(now)}\n✅ Hasil realisasi H-1 tanggal ${tgl(h1)}\n\n${blok}\n\nDemikian disampaikan, atas perhatiannya diucapkan terima kasih 🙏`;
+}
+function tombol(label,fn,alt){const b=document.createElement('button');b.textContent=label;if(alt)b.className='alt';b.onclick=fn;return b}
+
+async function muat(){
+  out.innerHTML='';sub.textContent='Memuat data…';
+  let c;try{c=await ambil()}catch(e){sub.textContent='Gagal memuat';out.innerHTML=`<div class="card miss">${esc(e.message)}</div>`;return}
+  const h1=new Date();h1.setDate(h1.getDate()-1);h1.setHours(0,0,0,0);
+  const tg=tanggal(c[2]);sub.textContent=`Realisasi H-1: ${tgl(h1)}`;
+  if(!tg||tg.toDateString()!==h1.toDateString()){
+    out.innerHTML=`<div class="card">⚠️ Spreadsheet masih berisi tanggal <b>${esc(tg?tgl(tg):'?')}</b>, belum H-1. Coba cek ulang nanti.</div>`;return}
+  const kurang=LM.filter(l=>kosong(c[l.r]));
+  if(kurang.length){
+    const img=await gambar(c,h1,'Isian LM yang belum diisi');
+    const per={};kurang.forEach(l=>(per[l.pic]=per[l.pic]||[]).push(l));
+    const k=document.createElement('div');k.className='card';
+    k.innerHTML=`<div class="miss">Belum lengkap: ${kurang.length} LM masih kosong</div><img alt="Tabel isian LM" src="${img.url}">`;
+    out.appendChild(k);
+    for(const p in per){
+      const d=document.createElement('div');d.className='card';
+      d.innerHTML=`<b>${esc(PIC[p].nama)}</b><br>${per[p].map(l=>esc(l.nama)).join('<br>')}`;
+      const teks=teksPengingat(p,per[p],h1);
+      d.appendChild(tombol(`Bagikan pengingat ke ${PIC[p].nama}`,()=>bagikan(img.file,teks,`https://wa.me/?text=${encodeURIComponent(teks)}`)));
+      out.appendChild(d);
+    }
+    return;
+  }
+  const img=await gambar(c,h1,'Laporan Lead Measure (LM)');
+  const k=document.createElement('div');k.className='card';
+  k.innerHTML=`<div>✅ Isian lengkap.</div><img alt="Ringkasan LM" src="${img.url}">`;out.appendChild(k);
+  const gaps=LM.filter(l=>persen(c[l.c])<100), kendala=[];
+  if(gaps.length){const d=document.createElement('div');d.className='card';
+    d.innerHTML='<b>Kendala &amp; action dari PIC</b><br><small>Tempel chat PIC di kotak LM-nya (boleh dikosongkan).</small>';
+    gaps.forEach((l,i)=>{const t=document.createElement('textarea');t.placeholder=`${l.nama} (${PIC[l.pic].nama})`;t.oninput=()=>kendala[i]=t.value;d.appendChild(t)});
+    out.appendChild(d)}
+  const d=document.createElement('div');d.className='card';
+  d.appendChild(tombol('Bagikan laporan ke grup WhatsApp',()=>bagikan(img.file,teksLaporan(c,h1,kendala))));
+  d.appendChild(tombol('Salin teks laporan saja',async()=>{try{await navigator.clipboard.writeText(teksLaporan(c,h1,kendala));alert('Teks disalin')}catch(e){}},true));
+  out.appendChild(d);
+}
+document.getElementById('reload').onclick=muat;
+muat();
+}
+</script>
+</body>
+</html>
