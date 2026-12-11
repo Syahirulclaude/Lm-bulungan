@@ -104,13 +104,29 @@ async function bagikan(file,teks,cadangan){
   if(cadangan)location.href=cadangan;
 }
 const teksPengingat=(p,lms,h1)=>`Assalamu'alaikum ${PIC[p].nama}, izin mengingatkan untuk mengisi LM ${lms.map(l=>l.nama).join(' & ')} UP3 Bulungan tanggal ${tgl(h1)} di spreadsheet Dashboard UID Jaya ya (gambar terlampir). Terima kasih 🙏`;
+function rapikan(teks){
+  const out=[];let diBullet=false;
+  for(const raw of teks.replace(/\r/g,'').replace(/ /g,' ').split('\n')){
+    const ind=raw.replace(/\t/g,'    ').match(/^ */)[0].length, t=raw.trim();
+    if(!t)continue;
+    const h=t.match(/^\*?\s*(kendala|action\s*perbaikan|action|tindak\s*lanjut)\s*\*?\s*:?\s*\*?\s*(.*)$/i);
+    if(h&&(/:/.test(t)||t.length<25)){
+      const judul=/^kendala/i.test(h[1])?'Kendala':'Action Perbaikan';
+      if(out.length)out.push('');out.push(`*${judul}* :`);if(h[2])out.push(h[2]);diBullet=false;continue}
+    const b=t.match(/^[•\-*·▪–●◦]\s*(.+)$/);
+    if(b&&!/^\*[^*]+\*/.test(t)){out.push('- '+b[1].trim());diBullet=true;continue}
+    if(diBullet&&ind>0){if(/:$/.test(t)&&out[out.length-1].startsWith('- '))out[out.length-1]+=' '+t;else out.push('   ◦ '+t);continue}
+    out.push(t);diBullet=false;
+  }
+  return out.join('\n');
+}
 function teksLaporan(c,h1,kendala){
   const now=new Date(), gaps=LM.filter(l=>persen(c[l.c])<100);
   const blok=gaps.length?gaps.map((l,i)=>{
     const gap=Number(c[l.t].v)-Number(c[l.r].v), g=Math.round(gap).toLocaleString('id-ID');
     // buang baris judul "Gap ... sbb" yang ikut tertempel dari chat PIC, supaya judul tidak dobel
-    const k=(kendala[i]||'').trim().replace(/^\s*(\d+[.)]\s*)?\*?\s*gap\b[^\n]*\n?/i,'').trim();
-    return `${i+1}. *${l.nama} - Gap ${g} ${l.sat} dengan detail effort sbb:*\n\n${k||'*Kendala* :\n[DIISI]\n\n*Action Perbaikan* :\n[DIISI]'}`;
+    const k=(kendala[i]||'').trim().replace(/^\s*(\d+[.)]\s*)?\*?\s*gap\b[^\n]*\n?/i,'').trim(); const kr=k?rapikan(k):'';
+    return `${i+1}. *${l.nama} - Gap ${g} ${l.sat} dengan detail effort sbb:*\n\n${kr||'*Kendala* :\n[DIISI]\n\n*Action Perbaikan* :\n[DIISI]'}`;
   }).join('\n\n'):'Seluruh LM UP3 Bulungan tercapai ≥100% ✅';
   return `Assalamu'alaikum warahmatullahi wabarakatuh\n*Yth.*\n*Bapak GM*\n*Ibu SM Perencanaan*\n*Bapak SM Distribusi*\n*Bapak SM Konstruksi*\n*Bapak SM Niaga & Manajemen Pelanggan*\n\nIzin menyampaikan *LAPORAN LEAD MEASURE (LM) KINERJA DISTRIBUSI ${now.getFullYear()} UP3 BULUNGAN* sebagai berikut:\n🗓 ${HARI[now.getDay()]}, ${tgl(now)}\n✅ Hasil realisasi H-1 tanggal ${tgl(h1)}\n\n${blok}\n\nDemikian disampaikan, atas perhatiannya diucapkan terima kasih 🙏`;
 }
