@@ -93,7 +93,10 @@ async function gambar(c,h1){
       const p=persen(c[lm.c]),w=isNaN(p)?'#bdbdbd':p>=100?'rgb(76,176,80)':p>=95?'rgb(253,216,53)':'rgb(246,66,52)';
       [cx,cy]=kotak('c',i,w);tulis(g,tampil(c[lm.c]),cx,cy+2,'38px '+FONT,p>=95&&p<100?'#222':'#fff');
     }});
-  return new Promise(r=>cv.toBlob(b=>r({file:new File([b],'lm-bulungan.png',{type:'image/png'}),url:URL.createObjectURL(b)}),'image/png'));
+  // beri margin putih di sekeliling supaya jarak logo ke tepi gambar proporsional (rasio 16:9)
+  const PX=16,PR=29,PT=24,W2=cv.width+PX+PR,H2=Math.round(W2*9/16),o=document.createElement('canvas');o.width=W2;o.height=H2;
+  const og=o.getContext('2d');og.fillStyle='#fff';og.fillRect(0,0,W2,H2);og.drawImage(cv,PX,PT);
+  return new Promise(r=>o.toBlob(b=>r({file:new File([b],'lm-bulungan.png',{type:'image/png'}),url:URL.createObjectURL(b)}),'image/png'));
 }
 async function bagikan(file,teks,cadangan){
   try{
