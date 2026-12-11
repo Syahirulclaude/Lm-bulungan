@@ -169,8 +169,7 @@ async function muat(){
       bt.style.marginTop='4px';d.appendChild(bt)});
     out.appendChild(d)}
   const d=document.createElement('div');d.className='card';
-  d.appendChild(tombol('Bagikan laporan ke grup WhatsApp',()=>bagikan(img.file,teksLaporan(c,h1,kendala))));
-  d.appendChild(tombol('Salin teks laporan saja',async()=>{try{await navigator.clipboard.writeText(teksLaporan(c,h1,kendala));alert('Teks disalin')}catch(e){}},true));
+  d.appendChild(tombol('Bagikan laporan ke grup WhatsApp',()=>{const t=teksLaporan(c,h1,kendala);return bagikan(img.file,t,`https://wa.me/?text=${encodeURIComponent(t)}`)}));
   out.appendChild(d);
 }
 document.getElementById('reload').onclick=muat;
