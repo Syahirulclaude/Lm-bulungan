@@ -145,7 +145,9 @@ async function muat(){
   const gaps=LM.filter(l=>persen(c[l.c])<100), kendala=[];
   if(gaps.length){const d=document.createElement('div');d.className='card';
     d.innerHTML='<b>Kendala &amp; action dari PIC</b><br><small>Tempel chat PIC di kotak LM-nya (boleh dikosongkan).</small>';
-    gaps.forEach((l,i)=>{const t=document.createElement('textarea');t.placeholder=`${l.nama} (${PIC[l.pic].nama})`;t.oninput=()=>kendala[i]=t.value;d.appendChild(t)});
+    gaps.forEach((l,i)=>{const lb=document.createElement('div');lb.style.cssText='margin-top:12px;font-weight:600;color:#00838f';lb.textContent=`${i+1}. ${l.nama} (PIC: ${PIC[l.pic].nama}), capaian ${tampil(c[l.c])}`;d.appendChild(lb);const t=document.createElement('textarea');t.placeholder='Tempel kendala & action dari '+PIC[l.pic].nama;t.oninput=()=>kendala[i]=t.value;d.appendChild(t);
+      const bt=tombol('📋 Tempel chat yang sudah disalin',async()=>{try{const x=await navigator.clipboard.readText();if(x){t.value=x;kendala[i]=x;bt.textContent='✅ Sudah ditempel (ketuk lagi untuk ganti)'}else bt.textContent='Clipboard kosong, salin chat PIC dulu'}catch(e){bt.textContent='Izin ditolak: tekan lama kotak di atas lalu pilih Tempel'}},true);
+      bt.style.marginTop='4px';d.appendChild(bt)});
     out.appendChild(d)}
   const d=document.createElement('div');d.className='card';
   d.appendChild(tombol('Bagikan laporan ke grup WhatsApp',()=>bagikan(img.file,teksLaporan(c,h1,kendala))));
