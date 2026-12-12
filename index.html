@@ -30,7 +30,7 @@ small{color:#666}
 <main>
   <div id="out"></div>
   <button class="alt" id="reload">Cek ulang</button>
-  <small>Data dibaca langsung dari spreadsheet Dashboard UID Jaya 2026 (sheet Entri).</small>
+  <small id="sumber">Data dibaca langsung dari spreadsheet Dashboard UID Jaya 2026 (sheet Entri).</small>
 </main>
 <script>
 {
@@ -143,7 +143,7 @@ async function muat(){
   out.innerHTML='';sub.textContent='Memuat data…';
   let c;try{c=await ambil()}catch(e){sub.textContent='Gagal memuat';out.innerHTML=`<div class="card miss">${esc(e.message)}</div>`;return}
   const h1=new Date();h1.setDate(h1.getDate()-1);h1.setHours(0,0,0,0);
-  const tg=tanggal(c[2]);const ambilJam=new Date(new Date().toLocaleString('en-US',{timeZone:'Asia/Jakarta'})),jam=`${String(ambilJam.getHours()).padStart(2,'0')}.${String(ambilJam.getMinutes()).padStart(2,'0')}`;sub.innerHTML=`Realisasi H-1: ${tgl(h1)}<br><small style="color:#e0f2f1">Data diambil: ${HARI[ambilJam.getDay()]}, ${tgl(ambilJam)} pukul ${jam} WIB</small>`;
+  const tg=tanggal(c[2]);const ambilJam=new Date(new Date().toLocaleString('en-US',{timeZone:'Asia/Jakarta'})),jam=`${String(ambilJam.getHours()).padStart(2,'0')}.${String(ambilJam.getMinutes()).padStart(2,'0')}`;sub.textContent=`Realisasi H-1: ${tgl(h1)}`;document.getElementById('sumber').textContent=`Data dibaca langsung dari spreadsheet Dashboard UID Jaya 2026 (sheet Entri), pada ${HARI[ambilJam.getDay()]}, ${tgl(ambilJam)} pukul ${jam} WIB.`;
   if(!tg||tg.toDateString()!==h1.toDateString()){
     out.innerHTML=`<div class="card">⚠️ Spreadsheet masih berisi tanggal <b>${esc(tg?tgl(tg):'?')}</b>, belum H-1. Coba cek ulang nanti.</div>`;return}
   const kurang=LM.filter(l=>kosong(c[l.r]));
